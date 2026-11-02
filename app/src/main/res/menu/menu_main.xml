@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/itemEventList"
+        android:title="Event List"
+        app:showAsAction="never" />
+<!--    <item-->
+<!--        android:id="@+id/itemCreateEvent"-->
+<!--        android:title="Create Event"-->
+<!--        app:showAsAction="never" />-->
+<!--    <item-->
+<!--        android:id="@+id/itemExit"-->
+<!--        android:title="Exit"-->
+<!--        app:showAsAction="ifRoom"/>-->
+</menu>
