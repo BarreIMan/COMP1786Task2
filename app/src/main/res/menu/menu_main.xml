@@ -5,12 +5,8 @@
         android:id="@+id/itemEventList"
         android:title="Event List"
         app:showAsAction="never" />
-<!--    <item-->
-<!--        android:id="@+id/itemCreateEvent"-->
-<!--        android:title="Create Event"-->
-<!--        app:showAsAction="never" />-->
-<!--    <item-->
-<!--        android:id="@+id/itemExit"-->
-<!--        android:title="Exit"-->
-<!--        app:showAsAction="ifRoom"/>-->
+    <item
+        android:id="@+id/itemEventForm"
+        android:title="Event Form"
+        app:showAsAction="never" />
 </menu>

@@ -1,23 +1,22 @@
 package com.example.eventmanager.Model;
 
 import java.io.Serializable;
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
 
-public class Event implements Serializable {
-    public String _Name;
-    public String _Location;
-    public String _Type;
-    public String _Organiser;
-    public String _Date;
-    public Event(String Name, String Location, String Type, String Organiser, String Date){
-        _Name = Name;
-        _Location = Location;
-        _Organiser = Organiser;
-        _Date = Date;
-        _Type = Type;
-    }
+@Entity(tableName = "events")
+public class Event {
+    @PrimaryKey(autoGenerate = true)
+    public long event_id;
+    public String Name;
+    public String Location;
+    public String Type;
+    public String Organiser;
+    public String Date;
+    public String Status;
 
     @Override
-    public String toString() {
-        return _Name;
+    public String toString(){
+        return Name;
     }
 }

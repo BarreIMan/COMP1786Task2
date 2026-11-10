@@ -26,7 +26,9 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
+import androidx.room.Room;
 
+import com.example.eventmanager.Database.AppDatabase;
 import com.example.eventmanager.Model.Event;
 import com.example.eventmanager.R;
 
@@ -36,13 +38,15 @@ import java.util.ArrayList;
 public class MainActivity extends AppCompatActivity {
     ArrayList<Event> eventList = new ArrayList<Event>();
     Toolbar myToolBar;
-
+    private AppDatabase appDatabase;
     String[] EventTypes = {"Conference", "Workshop", "Seminar", "Social", "Other"};
+    String[] EventStatus = {"Upcoming", "Completed", "Cancelled"};
     TextView eventDate;
     EditText eventNameInput;
     EditText eventLocationInput;
     EditText eventOrganiserInput;
     Spinner eventTypeSpinner;
+    Spinner eventStatusSpinner;
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
@@ -54,7 +58,6 @@ public class MainActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull MenuItem item){
         if (item.getItemId() == R.id.itemEventList){
             Intent i = new Intent(this, EventListActivity.class);
-            i.putExtra("eventList", eventList);
             startActivity(i);
 
             return true;
@@ -95,68 +98,16 @@ public class MainActivity extends AppCompatActivity {
         eventDate.setText(dob.toString());
     }
 
-    public Event createEvent(String Name, String Location, String Organiser, String Type, String Date)
-    {
-        return new Event(Name, Location, Type, Organiser, Date);
-    }
-
-    // Get and validates all the user inputs
-    // This also creates a new Event object and insert it into the eventList
-    public void getInputs()
-    {
-        String name = eventNameInput.getText().toString().trim();
-        String location = eventLocationInput.getText().toString().trim();
-        String organiser = eventOrganiserInput.getText().toString().trim();
-        String date = eventDate.getText().toString().trim();
-        String type = eventTypeSpinner.getSelectedItem().toString().trim();
-
-        if (name.isEmpty() || location.isEmpty() ||
-                organiser.isEmpty() || date.isEmpty()) {
-            Toast.makeText(
-                    this,
-                    "Please fill in all fields.",
-                    Toast.LENGTH_SHORT
-            ).show();
-
-            return;
-        }
-
-        if (date == "Click me to change date") {
-            Toast.makeText(
-                    this,
-                    "Please fill in all fields.",
-                    Toast.LENGTH_SHORT
-            ).show();
-
-            return;
-        }
-
-        Event event = createEvent(name, location, organiser, type, date);
-        eventList.add(event);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Event Created")
-                .setMessage("Details: \n"
-                        + event._Name +
-                        "\n" + "Type: " + event._Type + "\n" + "Date: " + event._Date +
-                        "\n" + "Location: " + event._Location + "\n" + "Organiser: " + event._Organiser)
-                .setNeutralButton("Back", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int i) {}
-                })
-                .show();
-    }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+
+        appDatabase = Room
+                .databaseBuilder(getApplicationContext(), AppDatabase.class, "room_db")
+                .allowMainThreadQueries()
+                .build();
 
         myToolBar = findViewById(R.id.toolbar);
         setSupportActionBar(myToolBar);
@@ -176,6 +127,16 @@ public class MainActivity extends AppCompatActivity {
 
         eventTypeSpinner.setAdapter(eventTypeAdapter);
 
+        eventStatusSpinner = findViewById(R.id.eventStatusSpinner);
+
+        ArrayAdapter<String> eventStatusAdapter =
+                new ArrayAdapter<String>(
+                        this,
+                        android.R.layout.simple_spinner_dropdown_item,
+                        EventStatus
+                );
+        eventStatusSpinner.setAdapter(eventStatusAdapter);
+
         eventDate.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -191,5 +152,68 @@ public class MainActivity extends AppCompatActivity {
                 getInputs();
             }
         });
+    }
+
+    public void getInputs()
+    {
+        String name = eventNameInput.getText().toString().trim();
+        String location = eventLocationInput.getText().toString().trim();
+        String organiser = eventOrganiserInput.getText().toString().trim();
+        String date = eventDate.getText().toString().trim();
+        String type = eventTypeSpinner.getSelectedItem().toString().trim();
+        String status = eventStatusSpinner.getSelectedItem().toString().trim();
+
+        if (name.isEmpty() || location.isEmpty() ||
+                organiser.isEmpty() || date.isEmpty()) {
+            Toast.makeText(
+                    this,
+                    "Please fill in all fields.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        if (date.equals("Click me to change date")) {
+            Toast.makeText(
+                    this,
+                    "Please fill in all fields.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        Event event = createEvent(name, location, organiser, type, date, status);
+//        eventList.add(event);
+        long eventId = appDatabase.eventDao().insertEvent(event);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Event Created")
+                .setMessage("Details: \n"
+                        + event.Name +
+                        "\n" + "Type: " + event.Type + "\n" + "Date: " + event.Date +
+                        "\n" + "Location: " + event.Location + "\n" + "Organiser: " + event.Organiser +
+                        "\n" + "Status: " + event.Status
+                )
+
+                .setNeutralButton("Back", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int i) {}
+                })
+                .show();
+    }
+    public Event createEvent(String Name, String Location, String Organiser, String Type, String Date, String Status)
+    {
+        Event event = new Event();
+
+        event.Date = Date;
+        event.Name = Name;
+        event.Status = Status;
+        event.Location = Location;
+        event.Organiser = Organiser;
+        event.Type = Type;
+
+        return event;
     }
 }
