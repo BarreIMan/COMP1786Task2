@@ -22,21 +22,23 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.room.Room;
 
 import com.example.eventmanager.Database.AppDatabase;
-import com.example.eventmanager.Model.Event;
+import com.example.eventmanager.Database.FirebaseManager;
+import com.example.eventmanager.Entity.Event;
+import com.example.eventmanager.Model.NetworkUtils;
 import com.example.eventmanager.R;
+import com.example.eventmanager.Scheduler.SyncScheduler;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
-    ArrayList<Event> eventList = new ArrayList<Event>();
     Toolbar myToolBar;
     private AppDatabase appDatabase;
     String[] EventTypes = {"Conference", "Workshop", "Seminar", "Social", "Other"};
@@ -45,6 +47,9 @@ public class MainActivity extends AppCompatActivity {
     EditText eventNameInput;
     EditText eventLocationInput;
     EditText eventOrganiserInput;
+    EditText eventEmailContactInput;
+    EditText eventPhoneContactInput;
+    EditText eventDescriptionInput;
     Spinner eventTypeSpinner;
     Spinner eventStatusSpinner;
 
@@ -78,6 +83,7 @@ public class MainActivity extends AppCompatActivity {
         public Dialog onCreateDialog(
                 @Nullable Bundle savedInstanceState)
         {
+            // This is just possible SDK Version mismatch, ignore them
             LocalDate d = LocalDate.now();
             int year = d.getYear();
             int month = d.getMonthValue();
@@ -90,12 +96,15 @@ public class MainActivity extends AppCompatActivity {
         public void onDateSet(DatePicker datePicker, int year, int month, int day)
         {
            LocalDate dob = LocalDate.of(year, ++month, day);
-            ((MainActivity) getActivity()).updateEventDate(dob);
+
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+            String formattedDate = dob.format(formatter);
+            ((MainActivity) getActivity()).updateEventDate(formattedDate);
         }
     }
 
-    public void updateEventDate(LocalDate dob) {
-        eventDate.setText(dob.toString());
+    public void updateEventDate(String dob) {
+        eventDate.setText(dob);
     }
 
     @Override
@@ -103,10 +112,15 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
+        FirebaseManager manager = new FirebaseManager();
+//        manager.testConnection(); // DEBUG
+
+        SyncScheduler.schedulePeriodicSync(this);
 
         appDatabase = Room
                 .databaseBuilder(getApplicationContext(), AppDatabase.class, "room_db")
                 .allowMainThreadQueries()
+                .fallbackToDestructiveMigration()
                 .build();
 
         myToolBar = findViewById(R.id.toolbar);
@@ -117,6 +131,9 @@ public class MainActivity extends AppCompatActivity {
         eventOrganiserInput = findViewById(R.id.eventOrganiserInput);
         eventDate = findViewById(R.id.dateInput);
         eventTypeSpinner = findViewById(R.id.EventTypeSpinner);
+        eventPhoneContactInput = findViewById(R.id.contactPhoneNumberInput);
+        eventEmailContactInput = findViewById(R.id.contactEmailInput);
+        eventDescriptionInput = findViewById(R.id.descriptionInput);
 
         ArrayAdapter<String> eventTypeAdapter =
                 new ArrayAdapter<String>(
@@ -154,56 +171,118 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    public void getInputs()
-    {
+    public void getInputs() {
         String name = eventNameInput.getText().toString().trim();
         String location = eventLocationInput.getText().toString().trim();
         String organiser = eventOrganiserInput.getText().toString().trim();
         String date = eventDate.getText().toString().trim();
+        String email = eventEmailContactInput.getText().toString().trim();
         String type = eventTypeSpinner.getSelectedItem().toString().trim();
         String status = eventStatusSpinner.getSelectedItem().toString().trim();
+        String phoneNumber = eventPhoneContactInput.getText().toString().trim();
+        String description = eventDescriptionInput.getText().toString().trim();
 
         if (name.isEmpty() || location.isEmpty() ||
                 organiser.isEmpty() || date.isEmpty()) {
             Toast.makeText(
                     this,
-                    "Please fill in all fields.",
+                    "Please fill in required fields.",
                     Toast.LENGTH_SHORT
             ).show();
-
             return;
         }
 
-        if (date.equals("Click me to change date")) {
+        if (!email.isEmpty()) {
+            if (!isValidEmail(email)) {
+                Toast.makeText(
+                        this,
+                        "Please enter a valid email address.",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
+        }
+
+        if (!isValidDate(date)) {
             Toast.makeText(
                     this,
-                    "Please fill in all fields.",
+                    "Please enter a valid date.",
                     Toast.LENGTH_SHORT
             ).show();
-
             return;
         }
 
-        Event event = createEvent(name, location, organiser, type, date, status);
-//        eventList.add(event);
-        long eventId = appDatabase.eventDao().insertEvent(event);
+        if (!isValidPhoneContact(phoneNumber)) {
+            Toast.makeText(
+                    this,
+                    "Please enter a valid phone number (max 11 characters).",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        List<Event> foundEvent = appDatabase.eventDao().getEvent(name, date);
+        if (foundEvent.size() > 0) {
+            Toast.makeText(
+                    this,
+                    "Event already exists.",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
 
         new AlertDialog.Builder(this)
-                .setTitle("Event Created")
-                .setMessage("Details: \n"
-                        + event.Name +
-                        "\n" + "Type: " + event.Type + "\n" + "Date: " + event.Date +
-                        "\n" + "Location: " + event.Location + "\n" + "Organiser: " + event.Organiser +
-                        "\n" + "Status: " + event.Status
+                .setTitle("Confirm Event Creation")
+                .setMessage("Are you sure you want to create this event?\n\n"
+                        + "Details: \n"
+                        + name +
+                        "\n" + "Type: " + type +
+                        "\n" + "Date: " + date +
+                        "\n" + "Location: " + location +
+                        "\n" + "Organiser: " + organiser +
+                        "\n" + "Status: " + status +
+                        "\n" + "Email contact: " + email +
+                        "\n" + "Phone Contact" + phoneNumber +
+                        "\n" + "Description" + description
                 )
-
-                .setNeutralButton("Back", new DialogInterface.OnClickListener() {
+                .setPositiveButton("Confirm", new DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(DialogInterface dialog, int i) {}
+                    public void onClick(DialogInterface dialog, int i) {
+                        Event event = createEvent(name, location, organiser, type, date, status, phoneNumber, email, description);
+                        long eventId = appDatabase.eventDao().insertEvent(event);
+                        Toast.makeText(
+                                MainActivity.this,
+                                "Event created.",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                })
+                .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int i) {
+                        dialog.dismiss();
+                    }
                 })
                 .show();
     }
-    public Event createEvent(String Name, String Location, String Organiser, String Type, String Date, String Status)
+
+    public boolean isValidEmail(String email) {
+        String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+
+        return email.matches(emailRegex);
+    }
+    public boolean isValidDate(String date) {
+        String dateRegex = "^\\d{2}-\\d{2}-\\d{4}$";
+        return date.matches(dateRegex);
+    }
+
+    public boolean isValidPhoneContact(String contact) {
+        if (contact.length() > 11){
+            return false;
+        }
+        return true;
+    }
+    public Event createEvent(String Name, String Location, String Organiser, String Type, String Date, String Status, String Phone, String Email, String Description)
     {
         Event event = new Event();
 
@@ -213,6 +292,9 @@ public class MainActivity extends AppCompatActivity {
         event.Location = Location;
         event.Organiser = Organiser;
         event.Type = Type;
+        event.Email = Email;
+        event.Phone = Phone;
+        event.Description = Description;
 
         return event;
     }

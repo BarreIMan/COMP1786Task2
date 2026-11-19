@@ -1,6 +1,6 @@
-package com.example.eventmanager.Model;
+package com.example.eventmanager.Entity;
 
-import java.io.Serializable;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
@@ -14,9 +14,9 @@ public class Event {
     public String Organiser;
     public String Date;
     public String Status;
-
-    @Override
-    public String toString(){
-        return Name;
-    }
+    public String Email;
+    public String Phone;
+    public String Description;
+    @ColumnInfo(name = "needs_sync")
+    public boolean needsSync = true;
 }

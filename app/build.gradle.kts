@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.gms.google.services)
 }
 
 android {
@@ -32,9 +33,12 @@ android {
 }
 
 dependencies {
+    implementation("androidx.work:work-runtime:2.11.0")
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
+    implementation(libs.firebase.database)
+    implementation(libs.firebase.firestore)
     implementation(libs.material)
     implementation(libs.room.common)
     implementation(libs.room.runtime)

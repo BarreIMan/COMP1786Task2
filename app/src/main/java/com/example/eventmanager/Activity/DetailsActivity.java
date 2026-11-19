@@ -2,6 +2,7 @@ package com.example.eventmanager.Activity;
 
 import android.app.DatePickerDialog;
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
@@ -18,19 +19,16 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.room.Room;
 
 import com.example.eventmanager.Database.AppDatabase;
-import com.example.eventmanager.Model.Event;
+import com.example.eventmanager.Entity.Event;
 import com.example.eventmanager.R;
 
-import java.sql.Array;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -45,6 +43,9 @@ public class DetailsActivity extends AppCompatActivity {
     EditText eventOrganiserInput;
     Spinner eventTypeSpinner;
     Spinner eventStatusSpinner;
+    EditText eventEmailContactInput;
+    EditText eventPhoneContactInput;
+    EditText eventDescriptionInput;
     Event retrievedEvent;
     long event_id;
 
@@ -118,7 +119,7 @@ public class DetailsActivity extends AppCompatActivity {
                 .build();
 
         //OnCreate
-        event_id = getIntent().getLongExtra("event_id", -1);
+        event_id = getIntent().getLongExtra("event_id", 1);
 
         List<Event> events = appDatabase.eventDao().getEvent(event_id);
 
@@ -139,6 +140,9 @@ public class DetailsActivity extends AppCompatActivity {
         eventDate = findViewById(R.id.dateInput);
         eventTypeSpinner = findViewById(R.id.EventTypeSpinner);
         eventStatusSpinner = findViewById(R.id.eventStatusSpinner);
+        eventPhoneContactInput = findViewById(R.id.contactPhoneNumberInput);
+        eventEmailContactInput = findViewById(R.id.contactEmailInput);
+        eventDescriptionInput = findViewById(R.id.descriptionInput);
 
         ArrayAdapter<String> eventTypeAdapter = new ArrayAdapter<>(
                 this,
@@ -189,28 +193,85 @@ public class DetailsActivity extends AppCompatActivity {
         editButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+
                 String name = eventNameInput.getText().toString().trim();
                 String location = eventLocationInput.getText().toString().trim();
                 String organiser = eventOrganiserInput.getText().toString().trim();
                 String date = eventDate.getText().toString().trim();
                 String type = eventTypeSpinner.getSelectedItem().toString().trim();
                 String status = eventStatusSpinner.getSelectedItem().toString().trim();
+                String phoneNumber = eventPhoneContactInput.getText().toString().trim();
+                String description = eventDescriptionInput.getText().toString().trim();
+                String email = eventEmailContactInput.getText().toString().trim();
 
-                retrievedEvent.Name = name;
-                retrievedEvent.Location = location;
-                retrievedEvent.Organiser = organiser;
-                retrievedEvent.Date = date;
-                retrievedEvent.Type = type;
-                retrievedEvent.Status = status;
+                // Validate required fields
+                if (name.isEmpty() || location.isEmpty() ||
+                        organiser.isEmpty() || date.isEmpty() ||
+                        type.isEmpty() || status.isEmpty()) {
 
-                appDatabase.eventDao().updateEvent(retrievedEvent);
+                    Toast.makeText(
+                            DetailsActivity.this,
+                            "Please fill in all required fields!",
+                            Toast.LENGTH_SHORT
+                    ).show();
 
-                Toast.makeText(
-                        DetailsActivity.this,
-                        "Edited Event.",
-                        Toast.LENGTH_SHORT
-                ).show();
-                loadDetails();
+                    return;
+                }
+
+                // Show confirmation dialog
+                new AlertDialog.Builder(DetailsActivity.this)
+                        .setTitle("Confirm Event Edit")
+                        .setMessage(
+                                "Are you sure you want to save these changes?\n\n" +
+                                        "Details:\n" +
+                                        "Name: " + name + "\n" +
+                                        "Location: " + location + "\n" +
+                                        "Organiser: " + organiser + "\n" +
+                                        "Date: " + date + "\n" +
+                                        "Type: " + type + "\n" +
+                                        "Status: " + status + "\n" +
+                                        "Phone: " + phoneNumber + "\n" +
+                                        "Email: " + email + "\n" +
+                                        "Description: " + description
+                        )
+                        .setPositiveButton("Confirm", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+
+                                retrievedEvent.Name = name;
+                                retrievedEvent.Location = location;
+                                retrievedEvent.Organiser = organiser;
+                                retrievedEvent.Date = date;
+                                retrievedEvent.Type = type;
+                                retrievedEvent.Status = status;
+                                retrievedEvent.Email = email;
+                                retrievedEvent.Phone = phoneNumber;
+                                retrievedEvent.Description = description;
+                                retrievedEvent.needsSync = true;
+
+                                appDatabase.eventDao().updateEvent(retrievedEvent);
+
+                                Toast.makeText(
+                                        DetailsActivity.this,
+                                        "Edited Event.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+
+                                loadDetails();
+                            }
+                        })
+                        .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                        .show();
+            }
+        });
+
+        Button sessionsButton = findViewById(R.id.sessionsButton);
+        sessionsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(DetailsActivity.this, SessionList.class);
+                i.putExtra("event_id", retrievedEvent.event_id);
+                startActivity(i);
             }
         });
     }
@@ -223,6 +284,9 @@ public class DetailsActivity extends AppCompatActivity {
         eventLocationInput.setText(retrievedEvent.Location);
         eventOrganiserInput.setText(retrievedEvent.Organiser);
         eventDate.setText(retrievedEvent.Date);
+        eventPhoneContactInput.setText(retrievedEvent.Phone);
+        eventEmailContactInput.setText(retrievedEvent.Email);
+        eventDescriptionInput.setText(retrievedEvent.Description);
 
         for (int i = 0; i < EventTypes.length; i++){
             if (retrievedEvent.Type == EventTypes[i]){
