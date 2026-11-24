@@ -26,8 +26,12 @@ import androidx.fragment.app.DialogFragment;
 import androidx.room.Room;
 
 import com.example.eventmanager.Database.AppDatabase;
+import com.example.eventmanager.Database.FirebaseManager;
 import com.example.eventmanager.Entity.Event;
+import com.example.eventmanager.Model.NetworkUtils;
 import com.example.eventmanager.R;
+import com.example.eventmanager.Scheduler.SyncScheduler;
+import com.google.firebase.database.FirebaseDatabase;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -35,6 +39,8 @@ import java.util.List;
 public class DetailsActivity extends AppCompatActivity {
     Toolbar myToolBar;
     private AppDatabase appDatabase;
+    FirebaseManager firebaseManager;
+    NetworkUtils networkUtils;
     String[] EventTypes = {"Conference", "Workshop", "Seminar", "Social", "Other"};
     String[] EventStatus = {"Upcoming", "Completed", "Cancelled"};
     TextView eventDate;
@@ -118,9 +124,9 @@ public class DetailsActivity extends AppCompatActivity {
                 .allowMainThreadQueries()
                 .build();
 
-        //OnCreate
+        firebaseManager = new FirebaseManager();
         event_id = getIntent().getLongExtra("event_id", 1);
-
+        networkUtils = new NetworkUtils();
         List<Event> events = appDatabase.eventDao().getEvent(event_id);
 
         if (events == null || events.isEmpty()) {
@@ -175,7 +181,9 @@ public class DetailsActivity extends AppCompatActivity {
         deleteButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                appDatabase.eventDao().deleteEvent(retrievedEvent);
+                appDatabase.sessionDao().markAsUnsynced(retrievedEvent.event_id);
+                appDatabase.eventDao().markAsDeleted(retrievedEvent.event_id);
+                SyncScheduler.runSyncNow(DetailsActivity.this);
 
                 Toast.makeText(
                         DetailsActivity.this,
@@ -250,6 +258,12 @@ public class DetailsActivity extends AppCompatActivity {
                                 retrievedEvent.needsSync = true;
 
                                 appDatabase.eventDao().updateEvent(retrievedEvent);
+
+//                                if (networkUtils.isInternetAvailable(DetailsActivity.this))
+//                                {
+//                                    firebaseManager.updateEvent(retrievedEvent);
+//                                }
+                                SyncScheduler.runSyncNow(DetailsActivity.this);
 
                                 Toast.makeText(
                                         DetailsActivity.this,

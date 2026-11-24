@@ -1,3 +1,4 @@
+
 package com.example.eventmanager.Database;
 
 import static android.content.ContentValues.TAG;
@@ -5,9 +6,10 @@ import static android.content.ContentValues.TAG;
 import android.util.Log;
 
 import com.example.eventmanager.Entity.Event;
+import com.example.eventmanager.Entity.Session;
 import com.google.android.gms.tasks.Task;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.WriteBatch;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.HashMap;
 import java.util.List;
@@ -15,69 +17,74 @@ import java.util.Map;
 
 public class FirebaseManager {
 
-    private final FirebaseFirestore db;
+    private final DatabaseReference db;
 
     public FirebaseManager() {
-        db = FirebaseFirestore.getInstance();
-        Log.d(TAG, "FirebaseFirestore instance initialized");
+        FirebaseDatabase database = FirebaseDatabase.getInstance(
+                "https://eventmanager-67957-default-rtdb.asia-southeast1.firebasedatabase.app/"
+        );
+
+        db = database.getReference();
     }
 
-    // DEBUG
+    // DEBUG: DO NOT USE
     public void testConnection() {
 
-        db.collection("connection_test")
-                .document("test")
-                .set(java.util.Collections.singletonMap(
-                        "message", "Hello Firestore!"
-                ))
+        Map<String, Object> testData = new HashMap<>();
+        testData.put("message", "test db");
+
+        db.child("connection_test")
+                .child("test")
+                .setValue(testData)
                 .addOnSuccessListener(unused -> {
-                    Log.d(TAG, "SUCCESS: Successfully wrote to Firestore!");
+                    Log.d(TAG, "db works");
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "FAILED: Could not write to Firestore", e);
+                    Log.e(TAG, "db no work", e);
                 });
     }
-    // Manually update the columns in this method whenever you add a new column because it sure isn't gonna update itself lol
-    // Handles both updating Events and deleting them
-    public Task<Void> synchronizeEvents(
-            List<Event> events
-//            List<DeletedEvent> deletedEvents
-    ) {
 
-        WriteBatch batch = db.batch();
+    public void createEvent(Event event) {
+
+        db.child("events")
+                .child(String.valueOf(event.event_id))
+                .setValue(event);
+    }
+
+    public Task<Void> synchronizeEvents(List<Event> events) {
+
+        Map<String, Object> updates = new HashMap<>();
 
         for (Event event : events) {
 
-            Map<String, Object> data = new HashMap<>();
-
-            data.put("Name", event.Name);
-            data.put("Status", event.Status);
-            data.put("Description", event.Description);
-            data.put("Location", event.Location);
-            data.put("Organiser", event.Organiser);
-            data.put("Type", event.Type);
-            data.put("Date", event.Date);
-            data.put("Email", event.Email);
-            data.put("Phone", event.Phone);
-
-            String documentId = String.valueOf(event.event_id);
-
-            batch.set(
-                    db.collection("events").document(documentId),
-                    data
+            updates.put(
+                    "events/" + event.event_id,
+                    event
             );
         }
 
-//        for (DeletedEvent deleted : deletedEvents) {
-//
-//            String documentId = String.valueOf(deleted.eventId);
-//
-//            batch.delete(
-//                    db.collection("events").document(documentId)
-//            );
-//        }
-
-        return batch.commit();
+        return db.updateChildren(updates);
     }
 
+    public void createSession(Session session) {
+
+        db.child("sessions")
+                .child(String.valueOf(session.session_id))
+                .setValue(session);
+    }
+
+    public Task<Void> synchronizeSessions(List<Session> sessions) {
+
+        Map<String, Object> updates = new HashMap<>();
+
+        for (Session session : sessions) {
+
+            updates.put(
+                    "sessions/" + session.session_id,
+                    session
+            );
+        }
+
+        return db.updateChildren(updates);
+    }
 }

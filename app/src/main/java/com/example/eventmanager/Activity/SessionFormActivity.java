@@ -27,6 +27,7 @@ import com.example.eventmanager.Database.AppDatabase;
 import com.example.eventmanager.Entity.Event;
 import com.example.eventmanager.Entity.Session;
 import com.example.eventmanager.R;
+import com.example.eventmanager.Scheduler.SyncScheduler;
 
 import java.util.Calendar;
 
@@ -152,13 +153,11 @@ public class SessionFormActivity extends AppCompatActivity {
         String description = descriptionInput.getText().toString().trim();
 
         // Validate required fields
-        if (name.isEmpty() || type.isEmpty() ||
-                speaker.isEmpty() || time.isEmpty() ||
-                room.isEmpty()) {
+        if (name.isEmpty() || room.isEmpty()) {
 
             Toast.makeText(
                     this,
-                    "Please fill in all required fields!",
+                    "Please fill in all required fields (name, time)!",
                     Toast.LENGTH_SHORT
             ).show();
 
@@ -186,6 +185,7 @@ public class SessionFormActivity extends AppCompatActivity {
                         );
 
                         appDatabase.sessionDao().insertSession(session);
+                        SyncScheduler.runSyncNow(SessionFormActivity.this);
 
                         Toast.makeText(
                                 SessionFormActivity.this,

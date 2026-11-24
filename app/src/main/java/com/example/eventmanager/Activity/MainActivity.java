@@ -116,6 +116,7 @@ public class MainActivity extends AppCompatActivity {
 //        manager.testConnection(); // DEBUG
 
         SyncScheduler.schedulePeriodicSync(this);
+        SyncScheduler.runSyncNow(this);
 
         appDatabase = Room
                 .databaseBuilder(getApplicationContext(), AppDatabase.class, "room_db")
@@ -250,6 +251,7 @@ public class MainActivity extends AppCompatActivity {
                     public void onClick(DialogInterface dialog, int i) {
                         Event event = createEvent(name, location, organiser, type, date, status, phoneNumber, email, description);
                         long eventId = appDatabase.eventDao().insertEvent(event);
+                        SyncScheduler.runSyncNow(MainActivity.this);
                         Toast.makeText(
                                 MainActivity.this,
                                 "Event created.",

@@ -4,6 +4,8 @@ import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
+import com.google.firebase.database.Exclude;
+
 @Entity(tableName = "events")
 public class Event {
     @PrimaryKey(autoGenerate = true)
@@ -17,6 +19,10 @@ public class Event {
     public String Email;
     public String Phone;
     public String Description;
+    @Exclude
     @ColumnInfo(name = "needs_sync")
     public boolean needsSync = true;
+    @Exclude
+    @ColumnInfo(name = "deleted")
+    public boolean deleted = false;
 }

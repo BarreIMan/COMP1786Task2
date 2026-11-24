@@ -29,4 +29,8 @@ public class Session {
     public String Type;
     public String Description;
 
+    @ColumnInfo(name = "needs_sync")
+    public boolean needsSync = true;
+    @ColumnInfo(name = "deleted")
+    public boolean deleted = false;
 }

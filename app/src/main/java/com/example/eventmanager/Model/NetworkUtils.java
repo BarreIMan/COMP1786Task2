@@ -7,7 +7,7 @@ import android.net.NetworkCapabilities;
 
 public class NetworkUtils {
 
-    public static boolean isInternetAvailable(Context context) {
+    public boolean isInternetAvailable(Context context) {
 
         ConnectivityManager cm =
                 (ConnectivityManager) context.getSystemService(

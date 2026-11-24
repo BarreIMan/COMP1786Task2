@@ -30,6 +30,7 @@ import com.example.eventmanager.Database.AppDatabase;
 import com.example.eventmanager.Entity.Event;
 import com.example.eventmanager.Entity.Session;
 import com.example.eventmanager.R;
+import com.example.eventmanager.Scheduler.SyncScheduler;
 
 import java.util.Calendar;
 import java.util.List;
@@ -147,7 +148,10 @@ public class SessionDetails extends AppCompatActivity {
         deleteButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                appDatabase.sessionDao().deleteSession(retrievedSession);
+                appDatabase.sessionDao().markAsDeleted(retrievedSession.session_id);
+                appDatabase.sessionDao().markAsUnsynced(retrievedSession.session_id);
+
+                SyncScheduler.runSyncNow(SessionDetails.this);
 
                 Toast.makeText(
                         SessionDetails.this,
@@ -175,14 +179,14 @@ public class SessionDetails extends AppCompatActivity {
                                 "Description: " + descriptionInput.getText().toString().trim() + "\n" +
                                 "Room: " + roomInput.getText().toString().trim() + "\n" +
                                 "Speaker: " + speakerInput.getText().toString().trim() + "\n" +
-                                "Time: " + sessionTime.toString().trim() + "\n" +
+                                "Time: " + sessionTime.getText().toString().trim() + "\n" +
                                 "Type: " + sessionTypeSpinner.getSelectedItem().toString().trim()
                         )
                         .setPositiveButton("Confirm", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int i) {
                                 String name = nameInput.getText().toString().trim();
-                                String time = sessionTime.toString().trim();
+                                String time = sessionTime.getText().toString().trim();
 
                                 if (name.isEmpty() || time.isEmpty()) {
                                     Toast.makeText(
@@ -202,9 +206,12 @@ public class SessionDetails extends AppCompatActivity {
                                 retrievedSession.Description = descriptionInput.getText().toString().trim();
                                 retrievedSession.Room = roomInput.getText().toString().trim();
                                 retrievedSession.Speaker = speakerInput.getText().toString().trim();
-                                retrievedSession.time = sessionTime.toString().trim();
+                                retrievedSession.time = sessionTime.getText().toString().trim();
                                 retrievedSession.Type = sessionTypeSpinner.getSelectedItem().toString().trim();
+                                retrievedSession.needsSync = true;
+
                                 appDatabase.sessionDao().updateSession(retrievedSession);
+                                SyncScheduler.runSyncNow(SessionDetails.this);
                             }
                         })
 

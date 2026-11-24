@@ -13,7 +13,7 @@ import com.example.eventmanager.Entity.Session;
         Event.class,
         Session.class
         },
-        version = 6)
+        version = 9)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract EventDao eventDao();
     public abstract SessionDao sessionDao();

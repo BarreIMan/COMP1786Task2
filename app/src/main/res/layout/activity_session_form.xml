@@ -200,4 +200,26 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <TextView
+        android:id="@+id/textView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="13dp"
+        android:layout_marginBottom="11dp"
+        android:text="required"
+        android:textColor="#E53935"
+        app:layout_constraintBottom_toTopOf="@+id/SessionNameInput"
+        app:layout_constraintStart_toEndOf="@+id/nameLabel" />
+
+    <TextView
+        android:id="@+id/textView2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginBottom="8dp"
+        android:text="required"
+        android:textColor="#E53935"
+        app:layout_constraintBottom_toTopOf="@+id/timeInput"
+        app:layout_constraintStart_toEndOf="@+id/timeLabel" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

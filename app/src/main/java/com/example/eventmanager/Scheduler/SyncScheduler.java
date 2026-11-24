@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
@@ -21,13 +22,23 @@ public class SyncScheduler {
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build();
     }
+    public static void runSyncNow(Context context) {
+
+        OneTimeWorkRequest syncRequest =
+                new OneTimeWorkRequest.Builder(EventSyncWorker.class)
+                        .setConstraints(getConstraints())
+                        .build();
+
+        WorkManager.getInstance(context)
+                .enqueue(syncRequest);
+    }
     public static void schedulePeriodicSync(Context context) {
 
         PeriodicWorkRequest syncRequest =
                 new PeriodicWorkRequest.Builder(
                         EventSyncWorker.class,
-                        10,
-                        TimeUnit.SECONDS
+                        15,
+                        TimeUnit.MINUTES
                 )
                         .setConstraints(getConstraints())
                         .build();
