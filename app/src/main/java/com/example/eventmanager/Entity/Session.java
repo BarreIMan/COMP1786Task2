@@ -5,6 +5,8 @@ import androidx.room.ForeignKey;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
+import com.google.firebase.database.Exclude;
+
 @Entity(
     tableName = "sessions",
     foreignKeys = {
@@ -29,6 +31,7 @@ public class Session {
     public String Type;
     public String Description;
 
+    @Exclude
     @ColumnInfo(name = "needs_sync")
     public boolean needsSync = true;
     @ColumnInfo(name = "deleted")

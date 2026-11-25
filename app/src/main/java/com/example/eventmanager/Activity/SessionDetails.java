@@ -27,6 +27,7 @@ import androidx.fragment.app.DialogFragment;
 import androidx.room.Room;
 
 import com.example.eventmanager.Database.AppDatabase;
+import com.example.eventmanager.Database.FirebaseManager;
 import com.example.eventmanager.Entity.Event;
 import com.example.eventmanager.Entity.Session;
 import com.example.eventmanager.R;
@@ -48,6 +49,7 @@ public class SessionDetails extends AppCompatActivity {
     String[] SessionTypes = {"Workshop", "Presentation", "Panel Discussion", "Networking", "Keynote", "Others"};
     Toolbar myToolBar;
     Session retrievedSession;
+    FirebaseManager firebaseManager;
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_main, menu);
@@ -120,7 +122,7 @@ public class SessionDetails extends AppCompatActivity {
         roomInput = findViewById(R.id.RoomInput);
         sessionTime = findViewById(R.id.timeInput);
         sessionTypeSpinner = findViewById(R.id.sessionTypeSpinner);
-
+        firebaseManager = new FirebaseManager();
         sessionTime.setOnClickListener(v -> showTimePicker());
 
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(
@@ -148,20 +150,45 @@ public class SessionDetails extends AppCompatActivity {
         deleteButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                appDatabase.sessionDao().markAsDeleted(retrievedSession.session_id);
-                appDatabase.sessionDao().markAsUnsynced(retrievedSession.session_id);
+                new AlertDialog.Builder(SessionDetails.this)
+                        .setTitle("Confirm Event Creation")
+                        .setMessage("Are you sure you want to delete this session?\n\n" +
+                                "Details:\n" +
+                                "Name: " + nameInput.getText().toString().trim() + "\n" +
+                                "Description: " + descriptionInput.getText().toString().trim() + "\n" +
+                                "Room: " + roomInput.getText().toString().trim() + "\n" +
+                                "Speaker: " + speakerInput.getText().toString().trim() + "\n" +
+                                "Time: " + sessionTime.getText().toString().trim() + "\n" +
+                                "Type: " + sessionTypeSpinner.getSelectedItem().toString().trim()
+                        )
+                        .setPositiveButton("Confirm", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int i) {
+                                appDatabase.sessionDao().markAsDeleted(retrievedSession.session_id);
+                                appDatabase.sessionDao().markAsUnsynced(retrievedSession.session_id);
 
-                SyncScheduler.runSyncNow(SessionDetails.this);
+                                SyncScheduler.runSyncNow(SessionDetails.this);
 
-                Toast.makeText(
-                        SessionDetails.this,
-                        "Deleted session.",
-                        Toast.LENGTH_SHORT
-                ).show();
+                                Toast.makeText(
+                                        SessionDetails.this,
+                                        "Deleted session.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
 
-                Intent i = new Intent(SessionDetails.this, SessionList.class);
-                i.putExtra("event_id", retrievedSession.event_id);
-                startActivity(i);
+                                Intent intent = new Intent(SessionDetails.this, SessionList.class);
+                                intent.putExtra("event_id", retrievedSession.event_id);
+                                startActivity(intent);
+                            }
+                        })
+
+                        .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int i) {
+                                loadSession(retrievedSession);
+                                dialog.dismiss();
+                            }
+                        })
+                        .show();
             }
         });
 
@@ -223,6 +250,16 @@ public class SessionDetails extends AppCompatActivity {
                             }
                         })
                         .show();
+            }
+        });
+
+        Button returnButton = findViewById(R.id.returnToSessionListButton);
+        returnButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(SessionDetails.this, SessionList.class);
+                i.putExtra("event_id", retrievedSession.event_id);
+                startActivity(i);
             }
         });
     }

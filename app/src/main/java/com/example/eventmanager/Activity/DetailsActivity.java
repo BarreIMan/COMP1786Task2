@@ -28,6 +28,7 @@ import androidx.room.Room;
 import com.example.eventmanager.Database.AppDatabase;
 import com.example.eventmanager.Database.FirebaseManager;
 import com.example.eventmanager.Entity.Event;
+import com.example.eventmanager.Entity.Session;
 import com.example.eventmanager.Model.NetworkUtils;
 import com.example.eventmanager.R;
 import com.example.eventmanager.Scheduler.SyncScheduler;
@@ -181,18 +182,66 @@ public class DetailsActivity extends AppCompatActivity {
         deleteButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                appDatabase.sessionDao().markAsUnsynced(retrievedEvent.event_id);
-                appDatabase.eventDao().markAsDeleted(retrievedEvent.event_id);
-                SyncScheduler.runSyncNow(DetailsActivity.this);
+                String name = eventNameInput.getText().toString().trim();
+                String location = eventLocationInput.getText().toString().trim();
+                String organiser = eventOrganiserInput.getText().toString().trim();
+                String date = eventDate.getText().toString().trim();
+                String type = eventTypeSpinner.getSelectedItem().toString().trim();
+                String status = eventStatusSpinner.getSelectedItem().toString().trim();
+                String phoneNumber = eventPhoneContactInput.getText().toString().trim();
+                String description = eventDescriptionInput.getText().toString().trim();
+                String email = eventEmailContactInput.getText().toString().trim();
 
-                Toast.makeText(
-                        DetailsActivity.this,
-                        "Deleted event.",
-                        Toast.LENGTH_SHORT
-                ).show();
 
-                Intent i = new Intent(DetailsActivity.this, MainActivity.class);
-                startActivity(i);
+                new AlertDialog.Builder(DetailsActivity.this)
+                        .setTitle("Confirm Event Delete")
+                        .setMessage(
+                                "Are you sure you want to delete this event?\n\n" +
+                                        "Details:\n" +
+                                        "Name: " + name + "\n" +
+                                        "Location: " + location + "\n" +
+                                        "Organiser: " + organiser + "\n" +
+                                        "Date: " + date + "\n" +
+                                        "Type: " + type + "\n" +
+                                        "Status: " + status + "\n" +
+                                        "Phone: " + phoneNumber + "\n" +
+                                        "Email: " + email + "\n" +
+                                        "Description: " + description
+                        )
+                        .setPositiveButton("Confirm", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                List<Session> linkedSessions = appDatabase.sessionDao().getSessionsByEvent(retrievedEvent.event_id);
+
+                                for (int i = 0; i < linkedSessions.size(); i++){
+                                    appDatabase.sessionDao().markAsDeleted(linkedSessions.get(i).session_id);
+                                }
+                                appDatabase.eventDao().markAsDeleted(retrievedEvent.event_id);
+//                                firebaseManager.deleteEvent(retrievedEvent, linkedSessions);
+//                                appDatabase.eventDao().deleteEvent(retrievedEvent);
+                                SyncScheduler.runSyncNow(DetailsActivity.this);
+
+                                Toast.makeText(
+                                        DetailsActivity.this,
+                                        "Deleted Event.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+
+
+                                SyncScheduler.runSyncNow(DetailsActivity.this);
+
+                                Toast.makeText(
+                                        DetailsActivity.this,
+                                        "Deleted event.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+
+                                Intent i = new Intent(DetailsActivity.this, MainActivity.class);
+                                startActivity(i);
+                            }
+                        })
+                        .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                        .show();
             }
         });
 

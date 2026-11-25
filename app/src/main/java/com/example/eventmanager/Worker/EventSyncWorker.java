@@ -41,14 +41,22 @@ public class EventSyncWorker extends Worker {
             .fallbackToDestructiveMigration()
             .build();
 
-            var events = database.eventDao().getUnsyncedEvents();
+            List<Event> events = database.eventDao().getUnsyncedEvents();
+            List<Event> deletedEvents = database.eventDao().getDeletedEvents();
             List<Session> sessions = database.sessionDao().getUnsyncedSessions();
 
-            if (events.isEmpty() && sessions.isEmpty()) {
+
+            if (events.isEmpty() && sessions.isEmpty() && deletedEvents.isEmpty()) {
                 return Result.success();
             }
             FirebaseManager firebaseManager =
                     new FirebaseManager();
+
+            AppDatabase appDatabase = Room
+                    .databaseBuilder(getApplicationContext(), AppDatabase.class, "room_db")
+                    .allowMainThreadQueries()
+                    .fallbackToDestructiveMigration()
+                    .build();
 
             Tasks.await(
                     firebaseManager.synchronizeEvents(events)
@@ -66,6 +74,21 @@ public class EventSyncWorker extends Worker {
                 database.sessionDao().markAsSynced(session.session_id);
             }
 
+            for (Event deletedEvent : deletedEvents) {
+                List<Session> linkedSessions = appDatabase.sessionDao().getSessionsByEvent(deletedEvent.event_id);
+
+                firebaseManager.deleteEvent(deletedEvent, linkedSessions);
+                appDatabase.eventDao().deleteEvent(deletedEvent);
+            }
+            List<Session> deletedSessions = database.sessionDao().getDeletedSessions();
+            if (deletedSessions.isEmpty()) {
+                return Result.success();
+            }
+
+            for (Session deletedSession : deletedSessions) {
+                firebaseManager.deleteSession(deletedSession);
+                appDatabase.sessionDao().deleteSession(deletedSession);
+            }
             return Result.success();
         } catch (Exception e) {
 

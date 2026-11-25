@@ -8,6 +8,7 @@ import android.util.Log;
 import com.example.eventmanager.Entity.Event;
 import com.example.eventmanager.Entity.Session;
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
@@ -50,7 +51,21 @@ public class FirebaseManager {
                 .child(String.valueOf(event.event_id))
                 .setValue(event);
     }
+    public void deleteEvent(Event event, List<Session> sessions) {
 
+        for (int i = 0; i < sessions.size(); i++){
+            deleteSession(sessions.get(i));
+        }
+
+        db.child("events")
+            .child(String.valueOf(event.event_id))
+            .removeValue();
+    }
+    public void deleteSession(Session session){
+        db.child("sessions")
+                .child(String.valueOf(session.session_id))
+                .removeValue();
+    }
     public Task<Void> synchronizeEvents(List<Event> events) {
 
         Map<String, Object> updates = new HashMap<>();

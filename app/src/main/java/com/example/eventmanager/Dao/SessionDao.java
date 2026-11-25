@@ -26,6 +26,8 @@ public interface SessionDao {
     List<Session> getSession(Long id);
     @Query("UPDATE sessions SET deleted = 1 WHERE session_id = :id")
     void markAsDeleted(long id);
+    @Query("SELECT * FROM sessions WHERE deleted = 1")
+    List<Session> getDeletedSessions();
     @Query("SELECT * FROM sessions WHERE needs_sync = 1")
     List<Session> getUnsyncedSessions();
     @Query("UPDATE sessions SET needs_sync = 0 WHERE session_id = :id")

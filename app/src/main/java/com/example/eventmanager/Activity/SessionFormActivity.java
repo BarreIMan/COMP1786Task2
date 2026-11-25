@@ -140,6 +140,16 @@ public class SessionFormActivity extends AppCompatActivity {
                 onConfirm();
             }
         });
+
+        Button returnButton = findViewById(R.id.returnToSessionListButton);
+        returnButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(SessionFormActivity.this, SessionList.class);
+                i.putExtra("event_id", event_id);
+                startActivity(i);
+            }
+        });
     }
 
 
@@ -153,7 +163,7 @@ public class SessionFormActivity extends AppCompatActivity {
         String description = descriptionInput.getText().toString().trim();
 
         // Validate required fields
-        if (name.isEmpty() || room.isEmpty()) {
+        if (name.isEmpty() || time == "Click me to change time") {
 
             Toast.makeText(
                     this,
