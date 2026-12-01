@@ -41,11 +41,16 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
     @Override
     public void onBindViewHolder(@NonNull EventViewHolder holder, int position) {
         Event Event = filteredList.get(position);
+        String descriptionDetails = Event.Description.toString().trim();
+        if (descriptionDetails.isEmpty()){
+            descriptionDetails = "No description.";
+        }
+
         holder.EventName.setText(Event.Name);
         holder.EventDetails.setText(
-            Event.Location + " " + Event.Date + " " + Event.Type + "\n"
+            Event.Location + " * " + Event.Date  + "\n" + Event.Type + "\n"
             + "Organiser: " + Event.Organiser + "\n"
-            + "Description: " + Event.Description + "\n"
+            + "Description: " + descriptionDetails + "\n"
         );
 
         holder.itemView.setOnClickListener(v -> {

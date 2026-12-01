@@ -10,6 +10,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
 
@@ -24,7 +25,6 @@ import com.example.eventmanager.Database.AppDatabase;
 import com.example.eventmanager.Entity.Event;
 import com.example.eventmanager.Entity.Session;
 import com.example.eventmanager.Model.EventAdapter;
-import com.example.eventmanager.Model.SessionAdapter;
 import com.example.eventmanager.R;
 
 import java.util.ArrayList;
@@ -104,6 +104,16 @@ public class EventListActivity extends AppCompatActivity implements EventAdapter
 
             @Override
             public void afterTextChanged(Editable s) {}
+        });
+
+        Button addButton = findViewById(R.id.goToEventFormButton);
+
+        addButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(EventListActivity.this, MainActivity.class);
+                startActivity(i);
+            }
         });
     }
 

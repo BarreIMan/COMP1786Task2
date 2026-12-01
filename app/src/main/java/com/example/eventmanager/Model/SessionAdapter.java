@@ -43,7 +43,7 @@ private ArrayList<Session> originalList;
     public void onBindViewHolder(@NonNull SessionViewHolder holder, int position) {
         Session session = filteredList.get(position);
         holder.sessionName.setText(session.name);
-        holder.sessionDetails.setText(session.session_id + " " + session.time + " " + session.Type);
+        holder.sessionDetails.setText(session.time + " " + session.Type);
 
         holder.itemView.setOnClickListener(v -> {
             if (onShowClickListener != null) {

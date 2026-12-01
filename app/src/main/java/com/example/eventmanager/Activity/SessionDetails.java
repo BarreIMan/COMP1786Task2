@@ -187,8 +187,9 @@ public class SessionDetails extends AppCompatActivity {
                                 loadSession(retrievedSession);
                                 dialog.dismiss();
                             }
-                        })
-                        .show();
+                        }
+                    )
+                .show();
             }
         });
 
@@ -224,11 +225,6 @@ public class SessionDetails extends AppCompatActivity {
                                     return;
                                 }
 
-                                Toast.makeText(
-                                        SessionDetails.this,
-                                        "Edited Session.",
-                                        Toast.LENGTH_SHORT
-                                ).show();
                                 retrievedSession.name = nameInput.getText().toString().trim();
                                 retrievedSession.Description = descriptionInput.getText().toString().trim();
                                 retrievedSession.Room = roomInput.getText().toString().trim();
@@ -239,6 +235,12 @@ public class SessionDetails extends AppCompatActivity {
 
                                 appDatabase.sessionDao().updateSession(retrievedSession);
                                 SyncScheduler.runSyncNow(SessionDetails.this);
+
+                                Toast.makeText(
+                                        SessionDetails.this,
+                                        "Edited Session.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
                             }
                         })
 

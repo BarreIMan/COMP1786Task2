@@ -337,6 +337,15 @@ public class DetailsActivity extends AppCompatActivity {
                 startActivity(i);
             }
         });
+
+        Button goToEventListButton = findViewById(R.id.goToEventListFromEventDetails);
+        goToEventListButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(DetailsActivity.this, EventListActivity.class);
+                startActivity(i);
+            }
+        });
     }
 
     public void loadDetails(){

@@ -5,6 +5,7 @@ import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -35,8 +36,6 @@ import com.example.eventmanager.Scheduler.SyncScheduler;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
     Toolbar myToolBar;
@@ -168,6 +167,16 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 getInputs();
+            }
+        });
+
+        Button goToEventList = findViewById(R.id.goToEventList);
+
+        goToEventList.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(MainActivity.this, EventListActivity.class);
+                startActivity(i);
             }
         });
     }
